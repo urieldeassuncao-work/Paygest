@@ -1,18 +1,15 @@
-
 import { useState, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
 
 import paymentsData from "../data/payments";
-
 import SearchFilters from "../components/SearchFilter";
 import PaymentsTable from "../components/PaymentsTable";
 import PaymentModal from "../components/PaymentsModal";
 import PaymentDetailsModal from "../components/paymentsDetailModal";
+import ExcellReader from "../components/excellReader";
 
 function Payments() {
-
   const [payments, setPayments] = useState(paymentsData);
-
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [bank, setBank] = useState("");
@@ -22,126 +19,117 @@ function Payments() {
 
   const [modalMode, setModalMode] = useState(null);
   const [selectedPayment, setSelectedPayment] = useState(null);
-
   const [detailsOpen, setDetailsOpen] = useState(false);
 
-  // FILTRAGEM
   const filteredPayments = payments.filter((payment) => {
-
+    const query = search.toLowerCase();
     const searchMatch =
-      payment.reference.toLowerCase().includes(search.toLowerCase()) ||
-      payment.payer.toLowerCase().includes(search.toLowerCase()) ||
-      payment.beneficiary.toLowerCase().includes(search.toLowerCase());
+      payment.reference.toLowerCase().includes(query) ||
+      payment.payer.toLowerCase().includes(query) ||
+      payment.beneficiary.toLowerCase().includes(query);
 
-    const statusMatch =
-      status === "" || payment.status === status;
-
-    const bankMatch =
-      bank === "" || payment.bank === bank;
+    const statusMatch = status === "" || payment.status === status;
+    const bankMatch = bank === "" || payment.bank === bank;
 
     return searchMatch && statusMatch && bankMatch;
   });
 
-  // PAGINAÇÃO
-  const totalPages = Math.ceil(
-    filteredPayments.length / itemsPerPage
-  );
-
+  const totalPages = Math.ceil(filteredPayments.length / itemsPerPage);
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-
-  const currentPayments = filteredPayments.slice(
-    indexOfFirstItem,
-    indexOfLastItem
-  );
+  const currentPayments = filteredPayments.slice(indexOfFirstItem, indexOfLastItem);
 
   useEffect(() => {
     setCurrentPage(1);
   }, [search, status, bank, itemsPerPage]);
 
-  // GARANTIR UMA PÁGINA VÁLIDA
   useEffect(() => {
     if (totalPages > 0 && currentPage > totalPages) {
       setCurrentPage(totalPages);
     }
   }, [currentPage, totalPages]);
 
-  // LIMPAR FILTROS
   function clearFilters() {
     setSearch("");
     setStatus("");
     setBank("");
   }
 
-  // ABRIR REGISTO
   function openCreateModal() {
     setSelectedPayment(null);
     setModalMode("create");
   }
 
-  // ABRIR EDIÇÃO
   function openEditModal(payment) {
     setDetailsOpen(false);
     setSelectedPayment(payment);
     setModalMode("edit");
   }
 
-  // ABRIR DETALHES
   function openDetails(payment) {
     setSelectedPayment(payment);
     setDetailsOpen(true);
   }
 
-  // GUARDAR PAGAMENTO
   function savePayment(payment) {
-
     if (modalMode === "edit") {
-
       setPayments((previous) =>
-        previous.map((item) =>
-          item.id === payment.id ? payment : item
-        )
+        previous.map((item) => (item.id === payment.id ? payment : item))
       );
-
     } else {
-
-      setPayments((previous) => [
-        payment,
-        ...previous
-      ]);
-
+      setPayments((previous) => [payment, ...previous]);
       setCurrentPage(1);
     }
-
     setModalMode(null);
     setSelectedPayment(null);
   }
 
+  function handleExcelImport(excelData) {
+    const importedPayments = excelData.map((row) => ({
+      id: Date.now() + Math.random(),
+      reference: String(row.Referência || ""),
+      payer: String(row.Pagador || ""),
+      beneficiary: String(row.Beneficiário || ""),
+      amount: Number(row.Valor) || 0,
+      bank: String(row.Banco || ""),
+      channel: String(row.Canal || ""),
+      date: String(row.Data || ""),
+      currency: String(row.Moeda || "AOA"),
+      status: "Pendente",
+    }));
+
+    setPayments((prev) => [...importedPayments, ...prev]);
+    setCurrentPage(1);
+  }
+
   return (
-    <section className="payments-page">
-
-      <div className="page-heading">
-
+    <section className="flex flex-col gap-6">
+      {/* Cabeçalho da Página */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1>Pagamentos</h1>
-
-          <p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Pagamentos
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
             Consulte, filtre e gerencie todos os pagamentos do sistema.
           </p>
         </div>
 
-        <button
-          className="primary-button"
-          onClick={openCreateModal}
-        >
-          <Plus size={19} />
-          Novo Pagamento
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <ExcellReader onImport={handleExcelImport} />
 
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" />
+            Novo Pagamento
+          </button>
+        </div>
       </div>
 
-      {/* FILTROS */}
-
+      {/* Filtros */}
       <SearchFilters
         search={search}
         setSearch={setSearch}
@@ -152,40 +140,36 @@ function Payments() {
         onClear={clearFilters}
       />
 
-      {/* TABELA */}
-
+      {/* Tabela */}
       <PaymentsTable
         payments={currentPayments}
         onView={openDetails}
         onEdit={openEditModal}
       />
 
-      {/* PAGINAÇÃO */}
-
-      <div className="pagination">
-
-        <div className="pagination-info">
-
+      {/* Paginação */}
+      <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-5 py-3.5 shadow-sm sm:flex-row sm:items-center">
+        <p className="text-xs text-slate-500">
           Mostrando{" "}
-          {filteredPayments.length === 0
-            ? 0
-            : indexOfFirstItem + 1}
+          <span className="font-semibold text-slate-700">
+            {filteredPayments.length === 0 ? 0 : indexOfFirstItem + 1}
+          </span>{" "}
+          a{" "}
+          <span className="font-semibold text-slate-700">
+            {Math.min(indexOfLastItem, filteredPayments.length)}
+          </span>{" "}
+          de{" "}
+          <span className="font-semibold text-slate-700">
+            {filteredPayments.length}
+          </span>{" "}
+          pagamentos
+        </p>
 
-          {" "}a{" "}
-
-          {Math.min(indexOfLastItem, filteredPayments.length)}
-
-          {" "}de {filteredPayments.length} pagamentos
-
-        </div>
-
-        <div className="pagination-controls">
-
+        <div className="flex flex-wrap items-center gap-3">
           <select
             value={itemsPerPage}
-            onChange={(e) =>
-              setItemsPerPage(Number(e.target.value))
-            }
+            onChange={(e) => setItemsPerPage(Number(e.target.value))}
+            className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
           >
             <option value={5}>5 por página</option>
             <option value={10}>10 por página</option>
@@ -193,34 +177,35 @@ function Payments() {
             <option value={50}>50 por página</option>
           </select>
 
-          <button
-            disabled={currentPage <= 1}
-            onClick={() =>
-              setCurrentPage((page) => page - 1)
-            }
-          >
-            Anterior
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => setCurrentPage((page) => page - 1)}
+              className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Anterior
+            </button>
 
-          <span>
-            Página {totalPages === 0 ? 0 : currentPage} de {totalPages}
-          </span>
+            <span className="px-2 text-xs font-medium text-slate-600 tabular-nums">
+              {totalPages === 0 ? 0 : currentPage} / {totalPages}
+            </span>
 
-          <button
-            disabled={currentPage >= totalPages}
-            onClick={() =>
-              setCurrentPage((page) => page + 1)
-            }
-          >
-            Seguinte
-          </button>
-
+            <button
+              type="button"
+              disabled={currentPage >= totalPages}
+              onClick={() => setCurrentPage((page) => page + 1)}
+              className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Seguinte
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
-
       </div>
 
-      {/* MODAL DE REGISTO / EDIÇÃO */}
-
+      {/* Modal de Registo / Edição */}
       {modalMode && (
         <PaymentModal
           key={selectedPayment?.id || "new"}
@@ -233,8 +218,7 @@ function Payments() {
         />
       )}
 
-      {/* MODAL DE DETALHES */}
-
+      {/* Modal de Detalhes */}
       {detailsOpen && (
         <PaymentDetailsModal
           payment={selectedPayment}
@@ -242,7 +226,6 @@ function Payments() {
           onEdit={openEditModal}
         />
       )}
-
     </section>
   );
 }
