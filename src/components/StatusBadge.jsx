@@ -9,8 +9,8 @@ function StatusBadge({ status }) {
       dot: "bg-emerald-500",
     },
     Pendente: {
-      badge: "bg-blue-50 text-blue-700 ring-1 ring-blue-600/20",
-      dot: "bg-blue-500",
+      badge: "bg-sky-50 text-sky-700 ring-1 ring-sky-600/20",
+      dot: "bg-sky-500",
     },
     "Em Validação": {
       badge: "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20",

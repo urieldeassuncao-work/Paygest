@@ -1,6 +1,35 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
+/*
+  Paleta PayGest (extraída do logo)
+  teal  #0F766E  → cor primária (brand-600)
+  azul  #2563EB  → cor secundária (usada no gradiente)
+  verde #34D399  → sucesso / destaque
+  navy  #0F172A  → texto e sidebar
+
+  Remapeamos a escala "blue" do Tailwind para o teal da marca, assim todas as
+  classes existentes (bg-blue-600, ring-blue-500/10, text-blue-700, ...) passam
+  a usar as cores do logo sem precisares de editar os componentes um a um.
+*/
+@theme {
+  --color-blue-50: #f0fdfa;
+  --color-blue-100: #ccfbf1;
+  --color-blue-200: #99f6e4;
+  --color-blue-300: #5eead4;
+  --color-blue-400: #2dd4bf;
+  --color-blue-500: #14b8a6;
+  --color-blue-600: #0f766e;
+  --color-blue-700: #115e59;
+  --color-blue-800: #134e4a;
+  --color-blue-900: #0f3d3a;
+
+  --color-brand-teal: #0f766e;
+  --color-brand-blue: #2563eb;
+  --color-brand-green: #34d399;
+  --color-brand-navy: #0f172a;
+}
+
 @layer base {
   body {
     font-family: 'Inter', sans-serif;

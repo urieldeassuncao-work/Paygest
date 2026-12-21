@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
 
-import paymentsData from "../data/payments";
+import { usePayGest } from "../context/PayGestContext";
 import SearchFilters from "../components/SearchFilter";
 import PaymentsTable from "../components/PaymentsTable";
 import PaymentModal from "../components/PaymentsModal";
@@ -9,10 +9,19 @@ import PaymentDetailsModal from "../components/paymentsDetailModal";
 import ExcellReader from "../components/excellReader";
 
 function Payments() {
-  const [payments, setPayments] = useState(paymentsData);
+  const {
+    payments,
+    globalSearch,
+    setGlobalSearch,
+    addPayment,
+    updatePayment,
+    importPayments,
+  } = usePayGest();
+
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [bank, setBank] = useState("");
+  const [feedback, setFeedback] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
@@ -21,12 +30,14 @@ function Payments() {
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
+  const effectiveSearch = (search || globalSearch).trim().toLowerCase();
+
   const filteredPayments = payments.filter((payment) => {
-    const query = search.toLowerCase();
     const searchMatch =
-      payment.reference.toLowerCase().includes(query) ||
-      payment.payer.toLowerCase().includes(query) ||
-      payment.beneficiary.toLowerCase().includes(query);
+      !effectiveSearch ||
+      String(payment.reference || "").toLowerCase().includes(effectiveSearch) ||
+      String(payment.payer || "").toLowerCase().includes(effectiveSearch) ||
+      String(payment.beneficiary || "").toLowerCase().includes(effectiveSearch);
 
     const statusMatch = status === "" || payment.status === status;
     const bankMatch = bank === "" || payment.bank === bank;
@@ -41,7 +52,7 @@ function Payments() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, status, bank, itemsPerPage]);
+  }, [effectiveSearch, status, bank, itemsPerPage]);
 
   useEffect(() => {
     if (totalPages > 0 && currentPage > totalPages) {
@@ -51,60 +62,52 @@ function Payments() {
 
   function clearFilters() {
     setSearch("");
+    setGlobalSearch("");
     setStatus("");
     setBank("");
   }
 
-  function openCreateModal() {
-    setSelectedPayment(null);
-    setModalMode("create");
-  }
-
-  function openEditModal(payment) {
-    setDetailsOpen(false);
-    setSelectedPayment(payment);
-    setModalMode("edit");
-  }
-
-  function openDetails(payment) {
-    setSelectedPayment(payment);
-    setDetailsOpen(true);
-  }
-
   function savePayment(payment) {
     if (modalMode === "edit") {
-      setPayments((previous) =>
-        previous.map((item) => (item.id === payment.id ? payment : item))
-      );
+      updatePayment(payment);
+      setFeedback("Pagamento atualizado.");
     } else {
-      setPayments((previous) => [payment, ...previous]);
+      addPayment(payment);
       setCurrentPage(1);
+      setFeedback("Pagamento registado e adicionado ao histórico do banco.");
     }
     setModalMode(null);
     setSelectedPayment(null);
   }
 
-  function handleExcelImport(excelData) {
-    const importedPayments = excelData.map((row) => ({
-      id: Date.now() + Math.random(),
-      reference: String(row.Referência || ""),
-      payer: String(row.Pagador || ""),
-      beneficiary: String(row.Beneficiário || ""),
-      amount: Number(row.Valor) || 0,
-      bank: String(row.Banco || ""),
-      channel: String(row.Canal || ""),
-      date: String(row.Data || ""),
-      currency: String(row.Moeda || "AOA"),
-      status: "Pendente",
-    }));
+    function handleExcelImport(excelPayload) {
+      const { importedCount, duplicatesCount, invalidCount } =
+        importPayments(excelPayload);
 
-    setPayments((prev) => [...importedPayments, ...prev]);
-    setCurrentPage(1);
+      setCurrentPage(1);
+
+      const parts = [
+        `${importedCount} ${importedCount === 1 ? "pagamento importado" : "pagamentos importados"}`,
+      ];
+
+      if (duplicatesCount > 0) {
+        parts.push(
+          `${duplicatesCount} ${duplicatesCount === 1 ? "duplicado ignorado" : "duplicados ignorados"}`
+        );
+      }
+
+      if (invalidCount > 0) {
+        parts.push(
+          `${invalidCount} ${invalidCount === 1 ? "linha inválida ignorada" : "linhas inválidas ignoradas"}`
+        );
+      }
+
+      setFeedback(parts.join(" • "));
   }
+
 
   return (
     <section className="flex flex-col gap-6">
-      {/* Cabeçalho da Página */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -120,7 +123,10 @@ function Payments() {
 
           <button
             type="button"
-            onClick={openCreateModal}
+            onClick={() => {
+              setSelectedPayment(null);
+              setModalMode("create");
+            }}
             className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
@@ -129,10 +135,25 @@ function Payments() {
         </div>
       </div>
 
-      {/* Filtros */}
+      {feedback && (
+        <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
+          <span>{feedback}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback("")}
+            className="font-semibold text-emerald-900 hover:underline"
+          >
+            Fechar
+          </button>
+        </div>
+      )}
+
       <SearchFilters
-        search={search}
-        setSearch={setSearch}
+        search={search || globalSearch}
+        setSearch={(val) => {
+          setSearch(val);
+          setGlobalSearch(val);
+        }}
         status={status}
         setStatus={setStatus}
         bank={bank}
@@ -140,14 +161,19 @@ function Payments() {
         onClear={clearFilters}
       />
 
-      {/* Tabela */}
       <PaymentsTable
         payments={currentPayments}
-        onView={openDetails}
-        onEdit={openEditModal}
+        onView={(p) => {
+          setSelectedPayment(p);
+          setDetailsOpen(true);
+        }}
+        onEdit={(p) => {
+          setDetailsOpen(false);
+          setSelectedPayment(p);
+          setModalMode("edit");
+        }}
       />
 
-      {/* Paginação */}
       <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-5 py-3.5 shadow-sm sm:flex-row sm:items-center">
         <p className="text-xs text-slate-500">
           Mostrando{" "}
@@ -169,7 +195,7 @@ function Payments() {
           <select
             value={itemsPerPage}
             onChange={(e) => setItemsPerPage(Number(e.target.value))}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+            className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-blue-500"
           >
             <option value={5}>5 por página</option>
             <option value={10}>10 por página</option>
@@ -181,8 +207,8 @@ function Payments() {
             <button
               type="button"
               disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((page) => page - 1)}
-              className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() => setCurrentPage((p) => p - 1)}
+              className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               Anterior
@@ -195,8 +221,8 @@ function Payments() {
             <button
               type="button"
               disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((page) => page + 1)}
-              className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() => setCurrentPage((p) => p + 1)}
+              className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 disabled:opacity-40"
             >
               Seguinte
               <ChevronRight className="h-3.5 w-3.5" />
@@ -205,7 +231,6 @@ function Payments() {
         </div>
       </div>
 
-      {/* Modal de Registo / Edição */}
       {modalMode && (
         <PaymentModal
           key={selectedPayment?.id || "new"}
@@ -218,12 +243,15 @@ function Payments() {
         />
       )}
 
-      {/* Modal de Detalhes */}
       {detailsOpen && (
         <PaymentDetailsModal
           payment={selectedPayment}
           onClose={() => setDetailsOpen(false)}
-          onEdit={openEditModal}
+          onEdit={(p) => {
+            setDetailsOpen(false);
+            setSelectedPayment(p);
+            setModalMode("edit");
+          }}
         />
       )}
     </section>

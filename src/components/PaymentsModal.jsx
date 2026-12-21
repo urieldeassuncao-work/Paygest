@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { X } from "lucide-react";
+import { usePayGest } from "../context/PayGestContext";
 
 function PaymentsModal({ onClose, onSave, initialData }) {
   const isEditing = Boolean(initialData);
+  const { banks } = usePayGest();
 
   const [form, setForm] = useState(() => ({
     reference: initialData?.reference || "",
@@ -132,12 +134,11 @@ function PaymentsModal({ onClose, onSave, initialData }) {
                 required
               >
                 <option value="">Selecionar banco</option>
-                <option value="BAI">BAI</option>
-                <option value="BFA">BFA</option>
-                <option value="BIC">BIC</option>
-                <option value="BCA">BCA</option>
-                <option value="BCI">BCI</option>
-                <option value="BNA">BNA</option>
+                {banks.map((b) => (
+                  <option key={b.id} value={b.code}>
+                    {b.code}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
