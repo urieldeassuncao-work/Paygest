@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { usePayGest } from "../context/PayGestContext";
+import { useSettings } from "../context/SettingsContext";
 import SearchFilters from "../components/SearchFilter";
 import PaymentsTable from "../components/PaymentsTable";
 import PaymentModal from "../components/PaymentsModal";
@@ -18,13 +19,15 @@ function Payments() {
     importPayments,
   } = usePayGest();
 
+  const { settings } = useSettings();
+
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [bank, setBank] = useState("");
   const [feedback, setFeedback] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(settings.itemsPerPage);
 
   const [modalMode, setModalMode] = useState(null);
   const [selectedPayment, setSelectedPayment] = useState(null);

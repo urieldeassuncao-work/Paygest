@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { usePayGest } from "../context/PayGestContext";
+import { useSettings } from "../context/SettingsContext";
 
 function PaymentsModal({ onClose, onSave, initialData }) {
   const isEditing = Boolean(initialData);
   const { banks } = usePayGest();
+  const { settings } = useSettings();
+  const currency = initialData?.currency || settings.defaultCurrency;
 
   const [form, setForm] = useState(() => ({
     reference: initialData?.reference || "",
@@ -34,7 +37,7 @@ function PaymentsModal({ onClose, onSave, initialData }) {
       ...form,
       id: initialData?.id || Date.now(),
       amount: Number(form.amount),
-      currency: initialData?.currency || "AOA",
+      currency,
       status: initialData?.status || "Pendente",
     });
   }
@@ -110,7 +113,7 @@ function PaymentsModal({ onClose, onSave, initialData }) {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClass}>Valor (AOA)</label>
+              <label className={labelClass}>Valor ({currency})</label>
               <input
                 type="number"
                 name="amount"

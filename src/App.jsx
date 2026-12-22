@@ -11,11 +11,28 @@ import {
 import { Construction } from "lucide-react";
 
 import { PayGestProvider } from "./context/PayGestContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { SettingsProvider } from "./context/SettingsContext";
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import Payments from "./pages/Payments";
 import Banks from "./pages/Banks";
 import Reports from "./pages/Reports";
+import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
+import People from "./pages/People";
+import SettingsPage from "./pages/Settings";
+
+function RequireAuth({ children }) {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+}
 
 function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -63,23 +80,25 @@ function ComingSoon({ title, description }) {
 
 function App() {
   return (
+    <AuthProvider>
+    <SettingsProvider>
     <PayGestProvider>
       <BrowserRouter>
         <Routes>
-          <Route element={<AppLayout />}>
+          <Route path="login" element={<Login />} />
+          <Route path="recuperar-senha" element={<ForgotPassword />} />
+          <Route
+            element={
+              <RequireAuth>
+                <AppLayout />
+              </RequireAuth>
+            }
+          >
             <Route index element={<Navigate to="/pagamentos" replace />} />
             <Route path="pagamentos" element={<Payments />} />
             <Route path="bancos" element={<Banks />} />
             <Route path="relatorios" element={<Reports />} />
-            <Route
-              path="pessoas"
-              element={
-                <ComingSoon
-                  title="Pessoas"
-                  description="Cadastro e consulta de pagadores e beneficiários."
-                />
-              }
-            />
+            <Route path="pessoas" element={<People />} />
             <Route
               path="reconciliacao"
               element={
@@ -89,20 +108,14 @@ function App() {
                 />
               }
             />
-            <Route
-              path="configuracoes"
-              element={
-                <ComingSoon
-                  title="Configurações"
-                  description="Preferências do sistema, moedas e permissões."
-                />
-              }
-            />
+            <Route path="configuracoes" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/pagamentos" replace />} />
           </Route>
         </Routes>
       </BrowserRouter>
     </PayGestProvider>
+    </SettingsProvider>
+    </AuthProvider>
   );
 }
 
